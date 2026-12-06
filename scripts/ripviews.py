@@ -1,5 +1,6 @@
 import os
 import sys
+import numpy as np
 from PIL import Image
 sys.path.append(".")
 
@@ -149,6 +150,38 @@ def get_rpal():
         rpal[i] = 0
     return rpal
 
+
+def to_linear(c):
+    return ((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92
+
+def pixel_rgb_to_oklab(r, g, b):
+    # Convert sRGB to linear RGB
+
+    r = to_linear(r / 255)
+    g = to_linear(g / 255)
+    b = to_linear(b / 255)
+
+    # Convert linear RGB to Oklab
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+
+    l = np.cbrt(l)
+    m = np.cbrt(m)
+    s = np.cbrt(s)
+
+    L = l * 0.2104542553 + m * 0.7936177850 - s * 0.0040720468
+    a = l * 1.9779984951 - m * 2.4285922050 + s * 0.4505937099
+    b = l * 0.0259040371 + m * 0.7827717662 - s * 0.8086757660
+
+    return L, a, b
+
+def palette_rgb_to_oklab(palette, length):
+    result = []
+    for i in range(length):
+        result.append(pixel_rgb_to_oklab(palette[i*3], palette[i*3+1], palette[i*3+2]))
+    return result
+
 # attempt to create a mapping from indexes from the extracted palette "pal"
 # to the sprite palette "rpal". Uses a fairly naive algorithm.
 def get_pmap(pal, rpal):
@@ -156,11 +189,16 @@ def get_pmap(pal, rpal):
         return dict()
 
     pmap = dict()
+    p_lab = palette_rgb_to_oklab(pal, 256)
+    r_lab = palette_rgb_to_oklab(rpal, LEN_RPAL)
+
     for i in range(256):
-        best = 256 * 256 * 3
+        p_r, p_g, p_b = p_lab[i]
+        best = 3.
         best_index = 0
         for j in range(LEN_RPAL):
-            dist = (pal[i * 3] - rpal[j * 3]) ** 2 + (pal[i * 3 + 1] - rpal[j * 3 + 1]) ** 2 + (pal[i * 3 + 2] - rpal[j * 3 + 2]) ** 2
+            r_r, r_g, r_b = r_lab[j]
+            dist = (p_r - r_r) ** 2 + (p_g - r_g) ** 2 + (p_b - r_b) ** 2
             if dist < best:
                 best_index = j
                 best = dist
