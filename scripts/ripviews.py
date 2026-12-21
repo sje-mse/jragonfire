@@ -211,7 +211,6 @@ if __name__ == "__main__":
     if "--remap" in sys.argv:
         rpal = get_rpal()
 
-    '''
     folder = os.path.join('..', 'rip', 'CDN', 'GRA')
     for fname in os.listdir(folder):
         path = os.path.join(folder, fname)
@@ -228,3 +227,4 @@ if __name__ == "__main__":
             process_file(path, rpal)
         else:
             print("404 {}".format(path))
+    '''

@@ -20,6 +20,7 @@ from legend import (
     CHARACTER_IDS,
     NPC_ROOMS,
     ROOM_IDS,
+    PHONEMES,
 )
 from wavify import cvtaud
 
@@ -36,12 +37,13 @@ from wavify import cvtaud
 ##
 ## USAGE:
 ##
-## python ripmsgs.py [--speech] [--dialogs]
+## python ripmsgs.py [--speech] [--dialogs] [--lips]
 ##
 ## arguments:
 ##
 ## --speech: copies audio files to AGS
-## --dialogs: exports dialog information to AGS.
+## --dialogs: exports dialog information to AGS
+## --lips: export lip sync information to AGS
 ##
 ## if run without arguments, the data is extracted without exporting to AGS.
 ##
@@ -575,28 +577,86 @@ def rip_msgs():
         # print_blocks(blocks)
     return dialogs, singles, lines
 
-# locate Lipsync files. TODO: Probably not to be used.
-def gather_lips(lines):
-    lips = set()
+def cvtlips(src, dst, phoneme_counts):
+    count = 0
+    phonemes = list()
+    timestamps = list()
+    with open(src, "rb") as file:
+        header = to_short(file.read(2))
+        assert(header == 142)
+        prev_ms = 0
+        while True:
+            ms = to_short(file.read(2))
+            flags = to_short(file.read(2))
+
+            if ms == 0xFFFF and flags == 0x7B7B:
+                break
+
+            if ms < prev_ms:
+                ms += 256
+
+            timestamps.append(ms)
+            prev_ms = ms
+
+        while True:
+            b1 = file.read(2)
+            b2 = to_short(file.read(2))
+
+            phoneme = b1.decode("utf-8")
+
+            if phoneme == "}}":
+                break
+
+            if not b1:
+                print("cvtlips: unexpected EOF in phoneme table")
+                break
+
+            phonemes.append(phoneme)
+            if not phoneme in phoneme_counts:
+                phoneme_counts[phoneme] = 0
+            phoneme_counts[phoneme] += 1
+
+    assert(len(phonemes) == len(timestamps))
+    # account for duplicate frames in slower framedata between QFG5 and AGS
+    framedict = dict()
+    for i in range(len(timestamps)):
+        framedict[round(timestamps[i] * 0.4) + 1] = PHONEMES[phonemes[i]]
+
+    with open(dst, "w") as file:
+        file.write("MohoSwitch1\n")
+        for frame, ph in framedict.items():
+            file.write("{} {}\n".format(frame, ph))
+
+    print(dst)
+    return count
+
+# locate Lipsync files.
+def export_lipsync(lines):
+    print("~~~~ LIPS ~~~~")
+    phoneme_counts = dict()
+    col = 0
     for guid, line in lines.items():
+        char_id = line["character_id"]
+        if char_id < 10:
+            continue
+        char_name = CHARACTER_IDS[char_id]
         if "lipsyncfile" not in line:
             continue
         src = os.path.join("..", "rip", "CDA", "snc", line["lipsyncfile"])
         if not os.path.isfile(src):
             print("{} 404".format(src))
             continue
-        with open(src, "rb") as file:
-            file.read(2)
-            fn = to_short(file.read(2))
-            lips.add(fn)
-    return lips
+        dst = os.path.join(AGS_SPEECH_PATH, "{}.{}.dat".format(char_name, line["num"]))
+        print("{}: {}".format(char_name, line["msg"]))
+        col += cvtlips(src, dst, phoneme_counts)
+    print("collisions: {}".format(col))
 
 
 if __name__ == "__main__":
     argset = set(sys.argv[1:])
     export_speech = "--speech" in argset
     export_dialogs = "--dialogs" in argset
-    lips = "--lips" in argset
+    export_lips = "--lips" in argset
 
     dialogs, singles, lines = rip_msgs()
 
@@ -650,6 +710,6 @@ if __name__ == "__main__":
     if export_dialogs:
         write_ags_dialogs(collated, lines)
 
-    if lips:
-        print(gather_lips(lines))
+    if export_lips:
+        export_lipsync(lines)
 
