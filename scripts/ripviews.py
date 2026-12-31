@@ -6,7 +6,7 @@ sys.path.append(".")
 
 from riputils import *
 
-LEN_RPAL = 72
+LEN_RPAL = 104
 
 ###############################################################################
 ## RIP VIEWS
@@ -196,14 +196,14 @@ def get_pmap(pal, rpal):
         p_r, p_g, p_b = p_lab[i]
         best = 3.
         best_index = 0
-        for j in range(LEN_RPAL):
+        for j in range(1, LEN_RPAL): # skip transparent index 0
             r_r, r_g, r_b = r_lab[j]
             dist = (p_r - r_r) ** 2 + (p_g - r_g) ** 2 + (p_b - r_b) ** 2
             if dist < best:
                 best_index = j
                 best = dist
         pmap[i] = best_index
-    pmap[255] = 255
+    pmap[255] = 0
     return pmap
 
 if __name__ == "__main__":
@@ -218,13 +218,3 @@ if __name__ == "__main__":
             process_file(path, rpal)
         else:
             print("404 {}".format(path))
-    '''
-
-    for headnum in range(1000):
-        filename = "{}.GRA".format(100000 + headnum)
-        path = os.path.join('..', 'rip', 'CDN', 'GRA', "{}.GRA".format(100000 + headnum))
-        if os.path.isfile(path):
-            process_file(path, rpal)
-        else:
-            print("404 {}".format(path))
-    '''

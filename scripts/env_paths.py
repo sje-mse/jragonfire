@@ -1,8 +1,5 @@
 import os
 
-# the location of the audio files for lines of recorded dialog
-SPEECH_PATH = os.path.expanduser('~/OneDrive/qfg5/speech')
-
 # the root location of the AGS project
 AGS_PATH = os.path.expanduser('~/Oak/qfg5vga')
 
@@ -20,3 +17,6 @@ SPK_PATH = os.path.join('c:\\', 'Program Files (x86)', 'GOG Galaxy', 'Games', 'Q
 
 # location of ripped game spks
 MSG_PATH = os.path.join("..", "rip", "CDN", "QGM")
+
+# location of AGS sprite paths for import
+AGS_SPRITE_PATH = os.path.join(AGS_PATH, "Sprites", "ToImport")
