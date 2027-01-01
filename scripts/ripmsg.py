@@ -383,6 +383,11 @@ def get_dialogs(dialogs, blocks):
                 dialog["topic"] = to_root_dialog_id(block, dialog)
 
             dialogs[dialog["topic"]] = dialog
+    # link up "previous" keys
+    for topic, dialog in dialogs.items():
+        for prompt in dialog["prompts"]:
+            if "goto" in prompt:
+                dialogs[prompt["goto"]]["previous"] = topic
 
 # get the single "responses" (may be multi-line) that are
 # not associated directly with dialog or interaction trees.

@@ -189,7 +189,7 @@ NPC_HEADS = {
     100039: "wolfie",
     100040: "pholus",
     100041: "logos",
-    100042: "abd_pink",
+    100042: "abdum",
     100043: "abd_purple",
     100044: "abd_orange",
     100045: "abd_blue",
@@ -219,8 +219,8 @@ NPC_HEADS = {
     100071: "townsman_2",
     100072: "townsman_3",
     100073: "townswoman_1",
-    100103: "woman_blond",
-    100104: "katrina_hades",
+    100103: "townswoman_2",
+    100104: "townswoman_3",
     100105: "erana_hades"
 }
 
